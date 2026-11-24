@@ -7,14 +7,27 @@ Version:                3.4.1
 %gometa
 
 %global gobuilddir %{_builddir}/%{name}-%{version}/_build
+# The gocheck run is GOPATH-mode (GO111MODULE=off, no go.mod), so go
+# treats this tree as the toolchain's language version (1.25 in the
+# lts92 buildroot): go 1.24+'s non-constant format string vet check
+# fires on 3.4.1's 27 legacy tr.Tr.Get() format calls (upstream cleaned
+# them up in 3.5+). In module mode the tree's `go 1.17` directive
+# disables the check by design, which is why these calls ship in every
+# 3.4.1 binary. Turn the vet pass off for the unit-test run only (the
+# default test flags are kept); the tests and the t/ suite still run.
+%global gotestflags %{gocompilerflags} -vet=off
 
 Name:           git-lfs
-Release:        4%{?dist}
+Release:        4.3%{?dist}
 Summary:        Git extension for versioning large files
 
 License:        MIT
 URL:            https://git-lfs.github.io/
 Source0:        https://github.com/%{name}/%{name}/releases/download/v%{version}/%{name}-v%{version}.tar.gz
+# CVE-2024-53263 (GHSA-q6r2-x2cc-vrp7): reject LF/CR/NUL in credential data
+# before passing to git-credential(1). Backport of upstream v3.6.1 commits
+# 0345b6f816e + 44236960abce + 268628bd2de, adapted to 3.4.1.
+Patch0:         git-lfs-cve-2024-53263.patch
 Source1:        README.Fedora
 
 
@@ -155,6 +168,24 @@ PATH=%{buildroot}%{_bindir}:%{gobuilddir}/bin:$PATH \
 
 
 %changelog
+* Tue Nov 24 2026 Jason Rodriguez <jrodriguez@ciq.com> - 3.4.1-4.3
+- Turn the go test vet pass off for the gocheck run: go 1.24+ vet rejects
+  27 legacy non-constant format string calls (upstream cleaned them up in
+  3.5+; in module mode the tree's `go 1.17` directive disables the check,
+  but the gocheck run is GOPATH-mode where it fires), which fails the
+  check stage deterministically against the golang 1.25.14 buildroot
+  (ROM #277 chain, Build-Package #379, both arches). Unit tests and the
+  t/ suite still run; all 20 test packages pass with vet off.
+
+* Wed Nov 18 2026 Jason Rodriguez <jrodriguez@ciq.com> - 3.4.1-4.2
+- CVE-2024-53263 (GHSA-q6r2-x2cc-vrp7): reject LF/CR/NUL control characters in
+  credential data passed to git-credential(1), preventing credential
+  exfiltration via crafted HTTP URLs (backport of upstream v3.6.1 fixes,
+  adapted to 3.4.1)
+
+* Fri Jun 26 2026 Jason Rodriguez <jrodriguez@ciq.com> - 3.4.1-4.1
+- Rebuild against golang 1.25.9 to remediate CVE-2025-61726 and CVE-2026-25679 (Go net/url stdlib, statically linked into the binaries)
+
 * Mon Sep 23 2024 Ondřej Pohořelský <opohorel@redhat.com> - 3.4.1-4
 - Rebuild with new Golang
 - Resolves: RHEL-57920
