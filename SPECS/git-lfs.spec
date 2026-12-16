@@ -9,7 +9,7 @@ Version:                3.6.1
 %global gobuilddir %{_builddir}/%{name}-%{version}/_build
 
 Name:           git-lfs
-Release:        2.1%{?dist}
+Release:        2.2%{?dist}
 Summary:        Git extension for versioning large files
 
 License:        MIT
@@ -157,6 +157,9 @@ PATH=%{buildroot}%{_bindir}:%{gobuilddir}/bin:$PATH \
 
 
 %changelog
+* Tue Dec 15 2026 Jason Rodriguez <jrodriguez@ciq.com> - 3.6.1-2.2
+- Rebuild against golang 1.27.4-1 (toolchain CVE; no source change)
+
 * Sun Jun 28 2026 Jason Rodriguez <jrodriguez@ciq.com> - 3.6.1-2.1
 - Rebuild
 
